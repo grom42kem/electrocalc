@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-i18n="appTitle">Калькулятор затрат электроэнергии</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-content">
+                <h1 data-i18n="appTitle">⚡ Калькулятор затрат электроэнергии</h1>
+                <p class="subtitle" data-i18n="appSubtitle">Рассчитайте стоимость потребления электроэнергии</p>
+            </div>
+            <div class="language-switcher">
+                <button class="btn-language" onclick="switchLanguage('en')" id="btnEn">EN</button>
+                <button class="btn-language" onclick="switchLanguage('ru')" id="btnRu">RU</button>
+            </div>
+        </header>
+
+        <main>
+            <section class="calculator-section">
+                <div class="card">
+                    <h2 data-i18n="mainParams">Основные параметры</h2>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="pricePerKwh" data-i18n="pricePerKwh">Цена за кВт⋅ч</label>
+                            <input type="number" id="pricePerKwh" step="0.01" min="0" data-i18n-placeholder="pricePerKwhPlaceholder" placeholder="For example: 0.12" value="0.12">
+                        </div>
+
+                        <div class="form-group form-group-small">
+                            <label for="currency" data-i18n="currency">Валюта</label>
+                            <select id="currency" onchange="onCurrencyChange()">
+                                <option value="USD" selected>$ USD</option>
+                                <option value="EUR">€ EUR</option>
+                                <option value="RUB">₽ RUB</option>
+                                <option value="GBP">£ GBP</option>
+                                <option value="CNY">¥ CNY</option>
+                                <option value="JPY">¥ JPY</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="periodDays" data-i18n="periodDays">Период расчета (дней)</label>
+                        <input type="number" id="periodDays" min="1" data-i18n-placeholder="periodDaysPlaceholder" placeholder="Например: 30" value="30">
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2 data-i18n="appliances">Отопительные приборы</h2>
+                    
+                    <div id="appliancesList">
+                        <!-- Приборы будут добавляться динамически -->
+                    </div>
+
+                    <button class="btn btn-secondary" onclick="addAppliance()" data-i18n="addAppliance">+ Добавить прибор</button>
+                </div>
+
+                <div class="actions">
+                    <button class="btn btn-primary" onclick="calculate()" data-i18n="calculate">Рассчитать</button>
+                    <button class="btn btn-success" onclick="saveResult()" data-i18n="saveResult">Сохранить результат</button>
+                </div>
+
+                <div id="results" class="results" style="display: none;">
+                    <h2 data-i18n="calculationResults">Результаты расчета</h2>
+                    
+                    <div class="result-summary">
+                        <div class="result-item">
+                            <span class="label" data-i18n="totalMonthlyConsumption">Общее потребление в месяц:</span>
+                            <span class="value" id="totalMonthlyConsumption">0 кВт⋅ч</span>
+                        </div>
+                        <div class="result-item highlight">
+                            <span class="label" data-i18n="monthlyCost">Стоимость за месяц:</span>
+                            <span class="value" id="monthlyTotal">0 ₽</span>
+                        </div>
+                        <div class="result-item">
+                            <span class="label" data-i18n="periodConsumption" data-i18n-days="30">Потребление за период (<span id="displayPeriodDays">30</span> дней):</span>
+                            <span class="value" id="periodConsumption">0 кВт⋅ч</span>
+                        </div>
+                        <div class="result-item highlight">
+                            <span class="label" data-i18n="periodCost">Стоимость за период:</span>
+                            <span class="value" id="periodTotal">0 ₽</span>
+                        </div>
+                    </div>
+
+                    <h3 data-i18n="applianceDetails">Детализация по приборам</h3>
+                    <div class="table-container">
+                        <table id="appliancesTable">
+                            <thead>
+                                <tr>
+                                    <th data-i18n="appliance">Прибор</th>
+                                    <th data-i18n="powerKw">Мощность (кВт)</th>
+                                    <th data-i18n="hoursDay">Часов/день</th>
+                                    <th data-i18n="consumptionDay">Потребление/день (кВт⋅ч)</th>
+                                    <th data-i18n="consumptionMonth">Потребление/месяц (кВт⋅ч)</th>
+                                    <th data-i18n="costMonth">Стоимость/месяц (₽)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Строки таблицы будут добавляться динамически -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <section class="saved-results-section">
+                <div class="card">
+                    <div class="saved-results-header-section">
+                        <h2 data-i18n="savedResults">Сохраненные результаты</h2>
+                        <div class="saved-results-actions-bar">
+                            <button class="btn btn-secondary btn-sm" onclick="loadSavedResults()" data-i18n="refresh" data-i18n-title="refreshTooltip" title="Обновить список">
+                                🔄 Обновить
+                            </button>
+                            <button class="btn btn-warning btn-sm" onclick="printSavedResults()" id="printSavedButton" style="display: none;" data-i18n="print" data-i18n-title="printTooltip" title="Распечатать все сохраненные результаты">
+                                🖨️ Распечатать
+                            </button>
+                            <button class="btn btn-success btn-sm" onclick="exportResults()" data-i18n="saveToPC" data-i18n-title="saveToPCTooltip" title="Скачать результаты на компьютер в JSON файл">
+                                💾 Сохранить на ПК
+                            </button>
+                            <button class="btn btn-primary btn-sm" onclick="importResults()" data-i18n="loadFromPC" data-i18n-title="loadFromPCTooltip" title="Загрузить результаты с компьютера из JSON файла">
+                                📂 Загрузить с ПК
+                            </button>
+                            <button class="btn btn-danger btn-sm" onclick="clearAllResults()" data-i18n="clearAll" data-i18n-title="clearAllTooltip" title="Удалить все результаты">
+                                🗑️ Очистить всё
+                            </button>
+                        </div>
+                    </div>
+                    <div id="savedResults" class="saved-results-list">
+                        <!-- Сохраненные результаты будут отображаться здесь -->
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            <p data-i18n="footerText">&copy; 2025 Калькулятор электроэнергии</p>
+        </footer>
+    </div>
+
+    <script src="currencies.js"></script>
+    <script src="translations.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
+
